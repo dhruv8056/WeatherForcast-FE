@@ -1,17 +1,32 @@
 import axios from 'axios';
 
-const API_KEY = 'cd34f692e856e493bd936095b256b337';
+export const BACKEND_BASE_URL = 'http://localhost:4000/api';
 
-export const fetchWeather = async (city) => {
-  const response = await axios.get(
-    `https://api.openweathermap.org/data/2.5/forecast?q=${city}&units=metric&appid=${API_KEY}`
-  );
+export const createWeatherRequest = async ({ location, startDate, endDate }) => {
+  const response = await axios.post(`${BACKEND_BASE_URL}/weather-requests`, {
+    location,
+    startDate,
+    endDate,
+  });
+
+  return response.data; // { request, currentWeather, forecastEntries }
+};
+
+export const getWeatherRequests = async () => {
+  const response = await axios.get(`${BACKEND_BASE_URL}/weather-requests`);
   return response.data;
 };
 
-export const fetchCurrentWeather = async (city) => {
-  const response = await axios.get(
-    `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`
-  );
-  return response.data;
+export const deleteWeatherRequest = async (id) => {
+  await axios.delete(`${BACKEND_BASE_URL}/weather-requests/${id}`);
 };
+
+export const updateWeatherRequest = async (id, { location, startDate, endDate }) => {
+  const response = await axios.put(`${BACKEND_BASE_URL}/weather-requests/${id}`, {
+    location,
+    startDate,
+    endDate,
+  });
+  return response.data; // { request, currentWeather, forecastEntries }
+};
+

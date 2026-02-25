@@ -3,7 +3,9 @@ import styled from 'styled-components';
 
 const SearchContainer = styled.div`
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 10px;
   margin-bottom: 20px;
 `;
 
@@ -12,12 +14,10 @@ const Input = styled.input`
   border: none;
   border-radius: 4px;
   font-size: 1rem;
-  width: 300px;
 `;
 
 const SearchButton = styled.button`
-  padding: 10px;
-  margin-left: 10px;
+  padding: 10px 16px;
   background: #007bff;
   border: none;
   border-radius: 4px;
@@ -32,10 +32,24 @@ const SearchButton = styled.button`
 
 const SearchBar = ({ onSearch }) => {
   const [city, setCity] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   const handleSearch = () => {
-    onSearch(city);
+    if (!city || !startDate || !endDate) {
+      alert('Please enter a city and both start and end dates.');
+      return;
+    }
+
+    onSearch({
+      location: city,
+      startDate,
+      endDate,
+    });
+
     setCity('');
+    setStartDate('');
+    setEndDate('');
   };
 
   return (
@@ -45,6 +59,16 @@ const SearchBar = ({ onSearch }) => {
         value={city}
         onChange={(e) => setCity(e.target.value)}
         placeholder="Enter city name"
+      />
+      <Input
+        type="date"
+        value={startDate}
+        onChange={(e) => setStartDate(e.target.value)}
+      />
+      <Input
+        type="date"
+        value={endDate}
+        onChange={(e) => setEndDate(e.target.value)}
       />
       <SearchButton onClick={handleSearch}>Search</SearchButton>
     </SearchContainer>

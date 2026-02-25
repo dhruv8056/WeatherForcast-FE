@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
-import { fetchWeather, fetchCurrentWeather } from './api/weather';
+import {
+  createWeatherRequest,
+  getWeatherRequests,
+  deleteWeatherRequest,
+  updateWeatherRequest,
+} from './api/weather';
 import SearchBar from './components/SearchBar';
 import CurrentWeather from './components/CurrentWeather';
 import AirConditions from './components/AirConditions';
@@ -8,6 +13,7 @@ import WeatherList from './components/WeatherList';
 import WeeklyForecast from './components/WeeklyForecast';
 import WeatherDetails from './components/WeatherDetails';
 import Modal from './components/Modal';
+import RequestsHistory from './components/RequestsHistory';
 
 const Container = styled.div`
   display: flex;
@@ -49,16 +55,32 @@ const WeatherApp = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [requests, setRequests] = useState([]);
 
-  const handleSearch = async (city) => {
+  const loadRequests = async () => {
+    try {
+      const data = await getWeatherRequests();
+      setRequests(data || []);
+    } catch (err) {
+      // Do not block main flow if history fails, but log in console
+      // eslint-disable-next-line no-console
+      console.error('Failed to load saved requests', err);
+    }
+  };
+
+  useEffect(() => {
+    loadRequests();
+  }, []);
+
+  const handleSearch = async ({ location, startDate, endDate }) => {
     setLoading(true);
     setError('');
     try {
-      const data = await fetchWeather(city);
-      setWeatherData(data.list);
-      const currentData = await fetchCurrentWeather(city);
-      setCurrentWeather(currentData);
+      const data = await createWeatherRequest({ location, startDate, endDate });
+      setWeatherData(data.forecastEntries || []);
+      setCurrentWeather(data.currentWeather || null);
       setSelectedWeather(null);
+      loadRequests();
     } catch (error) {
       setError(error?.response?.data?.message || 'Failed to fetch weather data');
     }
@@ -72,6 +94,35 @@ const WeatherApp = () => {
 
   const closeModal = () => {
     setIsModalOpen(false);
+  };
+
+  const handleLoadFromRequest = (request) => {
+    setCurrentWeather(request.currentWeather || null);
+    setWeatherData(request.forecastEntries || []);
+    setSelectedWeather(null);
+    setError('');
+  };
+
+  const handleDeleteRequest = async (id) => {
+    try {
+      await deleteWeatherRequest(id);
+      loadRequests();
+    } catch (err) {
+      setError('Failed to delete saved request');
+    }
+  };
+
+  const handleUpdateRequest = async (id, { location, startDate, endDate }) => {
+    try {
+      const data = await updateWeatherRequest(id, { location, startDate, endDate });
+      setCurrentWeather(data.currentWeather || null);
+      setWeatherData(data.forecastEntries || []);
+      setSelectedWeather(null);
+      setError('');
+      loadRequests();
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to update saved request');
+    }
   };
 
   return (
@@ -95,6 +146,12 @@ const WeatherApp = () => {
           <Modal isOpen={isModalOpen} onClose={closeModal}>
             {selectedWeather && <WeatherDetails weather={selectedWeather} />}
           </Modal>
+          <RequestsHistory
+            requests={requests}
+            onLoadRequest={handleLoadFromRequest}
+            onDeleteRequest={handleDeleteRequest}
+            onUpdateRequest={handleUpdateRequest}
+          />
         </>
       )}
     </Container>
